@@ -1,34 +1,45 @@
 import streamlit as st
-from agent import agent
+
+from agent import explain_repository
+
 
 st.set_page_config(
     page_title="GitHub Repository Explainer Agent",
-    layout="wide"
+    page_icon="🔍",
+    layout="wide",
 )
 
 st.title("GitHub Repository Explainer Agent")
 st.write(
-    "A local LangChain ReAct agent that scans a repository folder and explains its structure, purpose, tech stack, and improvements."
+    "Explain the purpose, structure, technology stack, and improvement "
+    "opportunities of a repository stored on your computer."
+)
+
+st.info(
+    "The scanner reads a limited preview of supported text files, ignores common "
+    "secret and build files, and does not execute repository code. The Qwen model "
+    "runs locally through Ollama."
 )
 
 repo_path = st.text_input(
-    "Enter local repository path:",
-    value="~/langchain-projects/coding-assistant-agent"
+    "Local repository path",
+    placeholder="/Users/your-name/projects/example-repository",
+    help="Clone a GitHub repository locally, then enter its folder path here.",
 )
 
-if st.button("Explain Repository"):
+if st.button("Explain Repository", type="primary"):
     if not repo_path.strip():
-        st.warning("Please enter a repository path.")
+        st.warning("Enter a local repository path before continuing.")
     else:
-        with st.spinner("Agent is scanning and explaining the repository..."):
-            response = agent.invoke({
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": f"Explain this repository in detail: {repo_path}"
-                    }
-                ]
-            })
+        try:
+            with st.spinner("Scanning and explaining the repository..."):
+                explanation = explain_repository(repo_path.strip())
 
-        st.subheader("Repository Explanation")
-        st.write(response["messages"][-1].content)
+            st.subheader("Repository Explanation")
+            st.markdown(explanation)
+        except Exception as error:
+            st.error(
+                "The repository could not be analyzed. Confirm that the path is "
+                "correct and that Ollama is running with the qwen3:8b model."
+            )
+            st.caption(f"Technical details: {error}")
